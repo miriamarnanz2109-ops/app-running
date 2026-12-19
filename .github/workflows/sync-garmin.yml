@@ -1,0 +1,43 @@
+name: Sincronizar Garmin Connect
+
+on:
+  schedule:
+    # Se ejecuta todos los días a las 13:00 UTC (~14:00 España) y 21:00 UTC (~22:00 España)
+    - cron: "0 13,21 * * *"
+  workflow_dispatch: # Permite lanzarlo manualmente desde la pestaña Actions de GitHub
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install -r scripts/requirements.txt
+
+      - name: Actualizar entrenamientos.json desde Garmin
+        env:
+          GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+        run: python scripts/sync_garmin.py
+
+      - name: Guardar cambios si hay entrenos nuevos
+        run: |
+          if git diff --quiet entrenamientos.json; then
+            echo "Sin entrenamientos nuevos."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add entrenamientos.json
+            git commit -m "chore: actualizar entrenamientos desde Garmin"
+            git push
+          fi
