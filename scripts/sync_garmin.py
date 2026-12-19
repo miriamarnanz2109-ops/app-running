@@ -103,7 +103,7 @@ def main() -> None:
         max_hr = int(round(a["maxHR"])) if a.get("maxHR") else None
         cadence = int(round(a["averageRunningCadenceInStepsPerMinute"])) if a.get("averageRunningCadenceInStepsPerMinute") else None
         stride = int(round(a["avgStrideLength"])) if a.get("avgStrideLength") else None
-        elev = int(round(a["elevationGain") or 0))
+        elev = int(round(a.get("elevationGain") or 0))
         calories = int(round(a["calories"])) if a.get("calories") else None
         vo2max = int(round(a["vO2MaxValue"])) if a.get("vO2MaxValue") else None
         name = a.get("activityName") or "Carrera"
