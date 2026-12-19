@@ -1,0 +1,19 @@
+{
+  "name": "RunPlan · Entrenamiento Running",
+  "short_name": "RunPlan",
+  "description": "App móvil minimalista de entrenamiento de running conectada a tus datos de Garmin.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0D12",
+  "theme_color": "#0B0D12",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
