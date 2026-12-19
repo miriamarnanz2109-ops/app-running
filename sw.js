@@ -1,10 +1,11 @@
-const CACHE_NAME = "runplan-pwa-v3";
+const CACHE_NAME = "runplan-pwa-v4";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./entrenamientos.json",
+  "./plan_semanal.json",
   "./manifest.json",
   "./icon.svg"
 ];

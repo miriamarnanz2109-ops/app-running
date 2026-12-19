@@ -1,30 +1,12 @@
 // ============================================================================
-// RunPlan PWA · Agenda minimalista conectada a entrenamientos.json y plan.md
+// RunPlan PWA · App de running a largo plazo (3 fases / bloques)
+// Lee entrenamientos.json y plan_semanal.json · Sin chat ni APIs externas
 // ============================================================================
 
-const STORAGE_SCHEDULE = "runplan_week_schedule_v2";
-const STORAGE_DONE = "runplan_week_done_v2";
-const STORAGE_NOTES = "runplan_notes_v2";
-
-// Hueco preparado para conectar una API de entrenador IA más adelante
-const COACH_API_CONFIG = {
-  endpoint: "", // p. ej. "https://tu-api.vercel.app/api/coach"
-  apiKey: ""
-};
-
-async function askCoachApi(promptText) {
-  if (!COACH_API_CONFIG.endpoint) return null;
-  const res = await fetch(COACH_API_CONFIG.endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(COACH_API_CONFIG.apiKey ? { Authorization: `Bearer ${COACH_API_CONFIG.apiKey}` } : {})
-    },
-    body: JSON.stringify({ prompt: promptText })
-  });
-  if (!res.ok) throw new Error(`API ${res.status}`);
-  return res.json();
-}
+const STORAGE_ACTIVE_PHASE = "runplan_active_phase_v3";
+const STORAGE_SCHEDULES = "runplan_schedules_by_phase_v3";
+const STORAGE_DONE = "runplan_done_by_phase_v3";
+const STORAGE_NOTES = "runplan_notes_v3";
 
 const DAYS = [
   { key: "lun", short: "Lun", full: "Lunes" },
@@ -36,76 +18,12 @@ const DAYS = [
   { key: "dom", short: "Dom", full: "Domingo" }
 ];
 
-// Plantilla semanal de 4 sesiones según plan.md (Z2 real dic: 136-150 bpm @ 7:50-8:30/km)
-const WEEKLY_TEMPLATE = [
-  {
-    id: "S1",
-    defaultDay: "lun",
-    color: "#22a06b",
-    tag: "Base Z2",
-    title: "Rodaje Suave Z2",
-    short: "35–40 min · 136–150 bpm",
-    purpose: "Construir base aeróbica y bajar tu pulso a ritmos suaves sin cargar tibiales ni gemelos.",
-    pace: "7:50–8:30 /km (libre)",
-    hr: "136–150 bpm (Z2)",
-    warmup: "5 min trote ultra suave (< 138 bpm) + movilidad de tobillo.",
-    main: "25–30 min mirando SOLO el pulso (136–150 bpm). Preferible en arena llana; si sube en cuesta, camina 20 s.",
-    cooldown: "5 min caminando + estiramiento suave de gemelo y tibial anterior."
-  },
-  {
-    id: "S2",
-    defaultDay: "mie",
-    color: "#c2185b",
-    tag: "Calidad 5K",
-    title: "Series 5×600 m",
-    short: "5:20–5:30 /km · rec 2'",
-    purpose: "Acostumbrar piernas, respiración y cabeza a sostener el ritmo objetivo de 5:30–5:40 /km en tu San Silvestre.",
-    pace: "5:20–5:30 /km",
-    hr: "172–186 bpm (Z4–Z5)",
-    warmup: "10–12 min trote suave Z1–Z2 + 3 rectas cortas de 60 m.",
-    main: "5 × 600 m a 5:20–5:30 /km (3:12–3:18 c/u), recuperando 2 min caminando entre repeticiones.",
-    cooldown: "8–10 min trote muy suave o caminar para bajar pulsaciones."
-  },
-  {
-    id: "S3",
-    defaultDay: "vie",
-    color: "#22a06b",
-    tag: "Z2 + Técnica",
-    title: "Rodaje Z2 + 4 Rectas",
-    short: "30–35 min · 136–148 bpm",
-    purpose: "Sumar volumen aeróbico cómodo y despertar la cadencia rápida (178+ ppm) sin fatiga cardiovascular.",
-    pace: "7:50–8:30 /km + rectas",
-    hr: "136–148 bpm (Z2)",
-    warmup: "5 min muy suaves soltando piernas.",
-    main: "25–28 min constantes en 136–148 bpm + 4 × 80 m progresivos alegres (~5:10 /km, rec 1 min caminando).",
-    cooldown: "5 min caminando y descarga ligera de gemelos."
-  },
-  {
-    id: "S4",
-    defaultDay: "dom",
-    color: "#d97706",
-    tag: "Progresivo",
-    title: "Progresivo Z2 → Z4",
-    short: "5,5 km · 8:00 → 6:15 /km",
-    purpose: "Enseñar al cuerpo a cambiar de ritmo con control y construir la base umbral para tu 10K sub-60' de marzo.",
-    pace: "8:00 → 6:15 /km",
-    hr: "142 → 175 bpm",
-    warmup: "Km 1 y 2 suaves en Z2 real (138–148 bpm, ~8:00 /km).",
-    main: "Km 3 en Z3 (152–162 bpm, ~7:10 /km) + Km 4 y 5 en Z4 controlada (166–176 bpm, ~6:15–6:35 /km).",
-    cooldown: "500 m caminando o trote muy suave."
-  }
-];
-
-const WEEKLY_GOAL_KM = 22;
-const WEEKLY_GOAL_RUNS = 4;
-
+let planData = null;
 let allActivities = [];
+let activePhaseId = localStorage.getItem(STORAGE_ACTIVE_PHASE) || "san_silvestre";
 let showAll = false;
 let draggingSessionId = null;
 
-// ============================================================================
-// PERSISTENCIA LOCALSTORAGE
-// ============================================================================
 function loadJson(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -121,18 +39,31 @@ function saveJson(key, val) {
   } catch {}
 }
 
-function getDefaultSchedule() {
-  const map = {};
-  WEEKLY_TEMPLATE.forEach((s) => { map[s.id] = s.defaultDay; });
-  return map;
-}
-
-let schedule = loadJson(STORAGE_SCHEDULE, getDefaultSchedule());
-let doneMap = loadJson(STORAGE_DONE, {});
+let schedulesByPhase = loadJson(STORAGE_SCHEDULES, {});
+let doneByPhase = loadJson(STORAGE_DONE, {});
 let notesMap = loadJson(STORAGE_NOTES, {});
 
+function getActivePhase() {
+  if (!planData || !planData.bloques.length) return null;
+  return planData.bloques.find((b) => b.id === activePhaseId) || planData.bloques[0];
+}
+
+function getPhaseSchedule(phase) {
+  if (!schedulesByPhase[phase.id]) {
+    const def = {};
+    phase.sesiones.forEach((s) => { def[s.id] = s.defaultDay; });
+    schedulesByPhase[phase.id] = def;
+  }
+  return schedulesByPhase[phase.id];
+}
+
+function getPhaseDone(phase) {
+  if (!doneByPhase[phase.id]) doneByPhase[phase.id] = {};
+  return doneByPhase[phase.id];
+}
+
 // ============================================================================
-// UTILIDADES Y ANÁLISIS CONTRA PLAN.MD
+// ZONAS Y ANÁLISIS SEGÚN META ACTIVA + PLAN.MD
 // ============================================================================
 function getHrZone(hr) {
   if (!hr) return { label: "Sin dato", color: "#9d8992" };
@@ -160,96 +91,169 @@ function getCurrentWeekBounds() {
   return { monIso: toIso(mon), sunIso: toIso(sun) };
 }
 
-// Bloque "Lo bien hecho / A mejorar" + objetivo fisiológico para entrenos completados
-function getCompletedFeedback(a) {
+function getCompletedFeedback(a, phase) {
   const tipo = (a.tipo_entreno || "").toLowerCase();
   const hr = Number(a.pulso_medio || 0);
   const maxHr = Number(a.pulso_max || 0);
   const pace = a.ritmo_medio || "--";
+  const dist = Number(a.distancia_km || 0);
   const cad = Number(a.cadencia_ppm || 0);
+  const pId = phase.id;
 
+  // 1. Test / Ritmo fuerte
   if (tipo.includes("fuerte") || (tipo.includes("test") && hr >= 170)) {
+    if (pId === "san_silvestre") {
+      return {
+        purpose: "Comprobar que tienes el ritmo de la San Silvestre (5:30–5:40 /km) en las piernas.",
+        good: `Clavaste el ritmo objetivo (${pace}) con una cadencia muy viva (${cad || 180} ppm).`,
+        improve: `El pulso fue al límite (${hr} med / ${maxHr} máx, Z5): no repitas tests máximos para cuidar tibial y gemelo.`
+      };
+    }
+    if (pId === "10k_marzo") {
+      return {
+        purpose: "Evaluar tu techo de velocidad como referencia para tu bloque 10K sub-60'.",
+        good: `Ir a ${pace} demuestra margen sobrado de velocidad respecto a tu objetivo de 6:00 /km en 10K.`,
+        improve: `Con ${hr} bpm de media (Z5) es insostenible 10 km: en este bloque busca bloques más largos en Z4 (165–177 bpm) a 5:45–5:55 /km.`
+      };
+    }
     return {
-      purpose: "Simular el esfuerzo de competición 5K y comprobar que tienes el ritmo objetivo en las piernas.",
-      good: `Clavaste el ritmo objetivo de tu San Silvestre (${pace} frente a 5:30–5:40 /km) con una cadencia excelente (${cad || 180} ppm).`,
-      improve: `El pulso fue al límite (${hr} med / ${maxHr} máx, Z5): no repitas tests máximos así en entrenamiento para cuidar tibial y gemelo.`
+      purpose: "Estímulo anaeróbico puntual que aporta velocidad de reserva para tu Media Maratón.",
+      good: `Excelente velocidad punta (${pace}) y mecánica de carrera (${cad || 180} ppm).`,
+      improve: `Para 21K prioriza controlar el esfuerzo en Z2–Z3 y alargar distancia antes que vaciarte en Z5 (${maxHr} bpm).`
     };
   }
 
+  // 2. Series / Ritmo objetivo
   if (tipo.includes("series") || tipo.includes("ritmo objetivo")) {
     return {
-      purpose: "Mejorar la velocidad específica de 5K y la tolerancia a esfuerzos altos en Z4–Z5.",
-      good: `Buen estímulo de calidad alcanzando ${maxHr} bpm de máxima con ${pace} global, ideal para afinar tu ritmo de carrera.`,
-      improve: "Asegura 48 h suaves después y evita colocar tu día de pierna de gimnasio justo antes de las series."
+      purpose:
+        pId === "san_silvestre"
+          ? "Afinar la velocidad específica de 5K (5:30–5:40 /km) y tolerancia en Z4–Z5."
+          : pId === "10k_marzo"
+          ? "Subir tu umbral de lactato para sostener < 6:00 /km durante 10 kilómetros."
+          : "Mantener eficiencia rápida mientras construyes volumen de Media Maratón.",
+      good: `Buen estímulo de calidad llegando a ${maxHr} bpm de máxima con ${pace} global.`,
+      improve:
+        pId === "media_maraton"
+          ? "En fase de Media Maratón conviene alargar las repeticiones (2000–3000 m a 5:50–6:00 /km) y controlar la recuperación."
+          : "Deja 48 h suaves después y evita colocar tu día de pierna de gimnasio justo antes de las series."
     };
   }
 
+  // 3. Progresivo
   if (tipo.includes("progresivo")) {
     return {
-      purpose: "Entrenar el cambio de ritmo progresivo de Z2 a Z4 sin quemarte en los primeros kilómetros.",
-      good: `Muy buen control del esfuerzo (${hr} bpm med / ${maxHr} máx a ${pace}), terminando fuerte sin descontrolar el pulso.`,
-      improve: "Empieza los dos primeros kilómetros aún más suaves (138–148 bpm) para llegar más fresca al bloque final."
+      purpose: `Enseñar al cuerpo a cambiar de ritmo con control pensando en tu meta ${phase.nombre} (${phase.ritmo_objetivo}).`,
+      good: `Muy buen control del esfuerzo (${hr} bpm med / ${maxHr} máx a ${pace}) sin pasarte al inicio.`,
+      improve: "Asegura los primeros 2 km claramente en Z2 (< 148 bpm) para llegar más entera al tramo final."
     };
   }
 
-  if (tipo.includes("zancada") || tipo.includes("benchmark")) {
-    return {
-      purpose: "Activar la técnica de carrera, la cadencia y la reactividad sin sumar fatiga excesiva.",
-      good: `Sesión técnica bien ejecutada (${pace}, ${hr} bpm med / ${maxHr} máx) que aporta chispa a tu zancada.`,
-      improve: "Mantén recuperaciones completas caminando entre rectas para que la técnica salga siempre limpia."
-    };
-  }
-
+  // 4. Rodaje suave Z2 (<= 150 bpm)
   if (hr <= 150) {
     return {
-      purpose: "Construir base aeróbica real (Z2: 136–150 bpm) para bajar pulsaciones y proteger articulaciones.",
-      good: `Cumpliste a la perfección tu Zona 2 real de plan.md (${hr} bpm de media a ${pace}), sumando base sin fatiga.`,
-      improve: cad && cad < 165
-        ? `Tu cadencia bajó a ${cad} ppm: intenta dar pasos algo más cortos y rápidos (y prioriza arena llana si notas gemelos).`
-        : "Sigue siendo fiel a este rango de pulso en tus días suaves; en pocas semanas bajará el ritmo por sí solo."
+      purpose:
+        pId === "media_maraton"
+          ? "Construir la base aeróbica de fondo necesaria para correr 21,1 km cómoda por debajo de 6:00 /km."
+          : `Construir base aeróbica en Z2 (136–150 bpm) para bajar pulsaciones hacia tu ${phase.nombre}.`,
+      good: `Cumpliste tu Zona 2 real de plan.md (${hr} bpm de media a ${pace}), sumando base sin fatiga.`,
+      improve:
+        pId === "media_maraton" && dist < 7
+          ? `Buen pulso, pero para fase de Media Maratón intenta alargar progresivamente los rodajes base hacia 7–8 km.`
+          : cad && cad < 165
+          ? `Tu cadencia bajó a ${cad} ppm: da pasos algo más cortos y rápidos (y aprovecha arena llana si notas gemelos).`
+          : "Mantén esta disciplina por pulso en días suaves: es lo que hará bajar tu ritmo en Z2 en pocas semanas."
     };
   }
 
+  // 5. Zona 3 (151–164 bpm)
   if (hr <= 164) {
     return {
-      purpose: "Sumar volumen aeróbico sostenido; en días base conviene mantenerse por debajo de 150 bpm.",
-      good: `Ritmo constante y buen volumen (${a.distancia_km.toFixed(2).replace(".", ",")} km a ${pace}) que aporta resistencia.`,
-      improve: `El pulso subió a Zona 3 (${hr} bpm, por encima de tu Z2 de 136–150 bpm): frena un poco en rodajes suaves para recuperar mejor.`
+      purpose:
+        pId === "media_maraton"
+          ? "Ritmo aeróbico medio útil en tramos de tirada larga hacia 21K."
+          : `Rodaje aeróbico; en fase de ${phase.nombre} conviene separar mejor Z2 suave y Z4 calidad.`,
+      good: `Buen volumen (${dist.toFixed(2).replace(".", ",")} km) y constancia a ${pace}.`,
+      improve: `El pulso subió a Z3 (${hr} bpm, por encima de tu Z2 de 136–150 bpm): si era rodaje suave, afloja un poco para recuperar mejor.`
     };
   }
 
+  // 6. Zona 4 (>= 165 bpm)
   return {
-    purpose: "Trabajo de umbral/Z4 cercano a ritmo de 10K; muy útil puntual pero exigente si buscabas rodar suave.",
-    good: `Gran capacidad para sostener ${pace} durante ${a.distancia_km.toFixed(2).replace(".", ",")} km (${hr} bpm de media).`,
-    improve: "Si la intención era rodaje suave, te pasaste de pulso (Z4): compensa la siguiente salida rodando en Z2 por debajo de 150 bpm."
+    purpose:
+      pId === "10k_marzo"
+        ? "Trabajo de umbral (Z4) clave para acercarte al ritmo sub-6:00 /km en 10K."
+        : `Esfuerzo de umbral (Z4); muy útil en días clave pero exigente si buscabas rodar suave.`,
+    good: `Gran capacidad para sostener ${pace} durante ${dist.toFixed(2).replace(".", ",")} km (${hr} bpm med).`,
+    improve: "Si la intención era rodaje suave te pasaste de pulso (Z4): compensa la siguiente salida en Z2 (< 150 bpm) en arena llana."
   };
 }
 
 // ============================================================================
 // RENDERIZADO
 // ============================================================================
-function renderWeeklySummary() {
+function renderPhaseSelector() {
+  const el = document.getElementById("phase-selector");
+  el.innerHTML = planData.bloques
+    .map(
+      (b) => `
+      <button type="button" class="phase-btn" role="tab"
+        aria-selected="${b.id === activePhaseId ? "true" : "false"}"
+        data-phase="${b.id}">
+        ${b.etiqueta_corta}
+      </button>`
+    )
+    .join("");
+
+  el.querySelectorAll(".phase-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activePhaseId = btn.dataset.phase;
+      localStorage.setItem(STORAGE_ACTIVE_PHASE, activePhaseId);
+      renderAll();
+    });
+  });
+}
+
+function renderGoalAndWeek() {
+  const phase = getActivePhase();
+  if (!phase) return;
+
+  // Días restantes hasta la fecha de la meta activa
+  const [y, m, d] = phase.fecha_objetivo.split("-").map(Number);
+  const target = new Date(y, m - 1, d);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysLeft = Math.max(0, Math.round((target - today) / 86400000));
+
+  document.getElementById("goal-pill").textContent =
+    daysLeft === 0 ? `🏁 Hoy · ${phase.distancia}` : `${daysLeft} días · ${phase.distancia}`;
+  document.getElementById("goal-title").textContent = `${phase.nombre} · ${phase.periodo}`;
+  document.getElementById("goal-focus").textContent = phase.enfoque;
+  document.getElementById("goal-pace").textContent = phase.ritmo_objetivo;
+  document.getElementById("agenda-label").textContent = `Semana tipo · ${phase.nombre}`;
+
   const { monIso, sunIso } = getCurrentWeekBounds();
   const weekRuns = allActivities.filter((a) => a.fecha >= monIso && a.fecha <= sunIso);
   const totalKm = weekRuns.reduce((sum, a) => sum + Number(a.distancia_km || 0), 0);
-  const pct = Math.min(100, Math.round((totalKm / WEEKLY_GOAL_KM) * 100));
+  const goalKm = phase.km_semanales || 22;
+  const pct = Math.min(100, Math.round((totalKm / goalKm) * 100));
 
   document.getElementById("week-km").innerHTML = `${totalKm.toFixed(2).replace(".", ",")}<span>km</span>`;
-  document.getElementById("week-runs").textContent = `${weekRuns.length} / ${WEEKLY_GOAL_RUNS}`;
+  document.getElementById("week-runs").textContent = `${weekRuns.length} / 4`;
+  document.getElementById("week-goal-km").textContent = `Objetivo bloque: ${goalKm} km`;
   document.getElementById("week-bar").style.width = `${pct}%`;
-
-  const raceDate = new Date(2026, 11, 31);
-  const today = new Date();
-  const todayClean = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const daysLeft = Math.max(0, Math.round((raceDate - todayClean) / 86400000));
-  document.getElementById("countdown-pill").textContent =
-    daysLeft === 0 ? "🏁 Hoy · 5K" : `${daysLeft} días · 5K`;
 }
 
 function renderAgenda() {
+  const phase = getActivePhase();
+  if (!phase) return;
+
+  const schedule = getPhaseSchedule(phase);
+  const doneMap = getPhaseDone(phase);
   const grid = document.getElementById("week-grid");
+
   grid.innerHTML = DAYS.map((day) => {
-    const sessions = WEEKLY_TEMPLATE.filter((s) => schedule[s.id] === day.key);
+    const sessions = phase.sesiones.filter((s) => schedule[s.id] === day.key);
     const content = sessions.length
       ? sessions
           .map((s) => {
@@ -264,7 +268,7 @@ function renderAgenda() {
                   <div class="plan-chip-sub">${s.short}</div>
                 </button>
                 <div class="chip-actions">
-                  <button type="button" class="icon-btn" data-move="${s.id}" title="Cambiar día">Mover</button>
+                  <button type="button" class="icon-btn" data-move="${s.id}" title="Mover a otro día">Mover</button>
                   <button type="button" class="icon-btn ${isDone ? "checked" : ""}" data-done="${s.id}" title="Marcar hecho">✓</button>
                 </div>
               </div>
@@ -281,19 +285,18 @@ function renderAgenda() {
     `;
   }).join("");
 
-  // Eventos de la agenda
   grid.querySelectorAll("[data-open-plan]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const s = WEEKLY_TEMPLATE.find((x) => x.id === btn.dataset.openPlan);
-      if (s) openPlannedSheet(s);
+      const s = phase.sesiones.find((x) => x.id === btn.dataset.openPlan);
+      if (s) openPlannedSheet(s, phase);
     });
   });
 
   grid.querySelectorAll("[data-move]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      const s = WEEKLY_TEMPLATE.find((x) => x.id === btn.dataset.move);
-      if (s) openPlannedSheet(s, true);
+      const s = phase.sesiones.find((x) => x.id === btn.dataset.move);
+      if (s) openPlannedSheet(s, phase, true);
     });
   });
 
@@ -302,19 +305,14 @@ function renderAgenda() {
       e.stopPropagation();
       const id = btn.dataset.done;
       doneMap[id] = !doneMap[id];
-      saveJson(STORAGE_DONE, doneMap);
+      saveJson(STORAGE_DONE, doneByPhase);
       renderAgenda();
     });
   });
 
-  // Drag & drop entre días
   grid.querySelectorAll("[data-session]").forEach((chip) => {
-    chip.addEventListener("dragstart", () => {
-      draggingSessionId = chip.dataset.session;
-    });
-    chip.addEventListener("dragend", () => {
-      draggingSessionId = null;
-    });
+    chip.addEventListener("dragstart", () => { draggingSessionId = chip.dataset.session; });
+    chip.addEventListener("dragend", () => { draggingSessionId = null; });
   });
 
   grid.querySelectorAll(".day-row").forEach((row) => {
@@ -328,7 +326,7 @@ function renderAgenda() {
       row.classList.remove("drop-over");
       if (draggingSessionId) {
         schedule[draggingSessionId] = row.dataset.day;
-        saveJson(STORAGE_SCHEDULE, schedule);
+        saveJson(STORAGE_SCHEDULES, schedulesByPhase);
         renderAgenda();
       }
     });
@@ -336,12 +334,13 @@ function renderAgenda() {
 }
 
 function renderWorkoutList() {
+  const phase = getActivePhase();
   const listEl = document.getElementById("workout-list");
   const btnMore = document.getElementById("btn-show-all");
   document.getElementById("total-count").textContent = `${allActivities.length} sesiones`;
 
   if (!allActivities.length) {
-    listEl.innerHTML = `<div class="empty-msg">No hay actividades cargadas en entrenamientos.json.</div>`;
+    listEl.innerHTML = `<div class="empty-msg">No hay actividades en entrenamientos.json.</div>`;
     btnMore.hidden = true;
     return;
   }
@@ -376,13 +375,20 @@ function renderWorkoutList() {
   listEl.querySelectorAll(".workout-item").forEach((item) => {
     item.addEventListener("click", () => {
       const act = allActivities.find((x) => String(x.id) === item.dataset.actId);
-      if (act) openCompletedSheet(act);
+      if (act && phase) openCompletedSheet(act, phase);
     });
   });
 }
 
+function renderAll() {
+  renderPhaseSelector();
+  renderGoalAndWeek();
+  renderAgenda();
+  renderWorkoutList();
+}
+
 // ============================================================================
-// BOTTOM SHEET (DETALLE DE SESIÓN PROPUESTA O COMPLETADA)
+// BOTTOM SHEET (DETALLE PROPUESTO O COMPLETADO)
 // ============================================================================
 const backdrop = document.getElementById("sheet-backdrop");
 
@@ -399,37 +405,32 @@ function closeSheet() {
   backdrop.setAttribute("aria-hidden", "true");
 }
 
-async function copyCoachSummary(text, btnEl) {
+async function copySessionData(text, btnEl) {
   try {
-    if (COACH_API_CONFIG.endpoint) {
-      btnEl.textContent = "Consultando al entrenador...";
-      await askCoachApi(text);
-    }
     await navigator.clipboard.writeText(text);
-    btnEl.textContent = "¡Resumen copiado! Pégalo en el chat ✓";
   } catch {
-    // Fallback si el navegador bloquea clipboard sin HTTPS
     const ta = document.createElement("textarea");
     ta.value = text;
     document.body.appendChild(ta);
     ta.select();
     document.execCommand("copy");
     document.body.removeChild(ta);
-    btnEl.textContent = "¡Resumen copiado! Pégalo en el chat ✓";
   }
+  btnEl.textContent = "¡Datos copiados! ✓";
   setTimeout(() => {
-    btnEl.textContent = "Consultar con el entrenador";
-  }, 2400);
+    btnEl.textContent = "Copiar datos de sesión";
+  }, 2200);
 }
 
-function openPlannedSheet(s, focusMove = false) {
+function openPlannedSheet(s, phase, focusMove = false) {
+  const schedule = getPhaseSchedule(phase);
   const currentDay = schedule[s.id] || s.defaultDay;
   const dayObj = DAYS.find((d) => d.key === currentDay);
   const note = notesMap[s.id] || "";
 
   const html = `
     <div class="purpose-box">
-      <div class="purpose-k">¿Para qué sirve?</div>
+      <div class="purpose-k">¿Para qué sirve? · Meta: ${phase.nombre}</div>
       <p class="purpose-v">${s.purpose}</p>
     </div>
 
@@ -453,23 +454,23 @@ function openPlannedSheet(s, focusMove = false) {
     </div>
 
     <div class="notes-block">
-      <p class="section-label">Tus notas o dudas</p>
-      <textarea id="sheet-note" class="note-input" placeholder="Ej: hoy noto el gemelo algo cargado, ¿lo cambio por arena llana?">${note}</textarea>
+      <p class="section-label">Tus notas o sensaciones</p>
+      <textarea id="sheet-note" class="note-input" placeholder="Ej: hoy noto el gemelo cargado, ¿lo paso a arena llana?">${note}</textarea>
       <div class="action-stack">
-        <button type="button" id="btn-consult" class="btn btn-primary">Consultar con el entrenador</button>
+        <button type="button" id="btn-copy" class="btn btn-primary">Copiar datos de sesión</button>
         <button type="button" id="btn-save-note" class="btn btn-soft">Guardar nota</button>
       </div>
     </div>
   `;
 
-  openSheet(s.title, `${s.tag} · Programado para el ${dayObj ? dayObj.full : ""}`, html);
+  openSheet(s.title, `${phase.nombre} · ${s.tag} · ${dayObj ? dayObj.full : ""}`, html);
 
   document.querySelectorAll("[data-pick-day]").forEach((btn) => {
     btn.addEventListener("click", () => {
       schedule[s.id] = btn.dataset.pickDay;
-      saveJson(STORAGE_SCHEDULE, schedule);
+      saveJson(STORAGE_SCHEDULES, schedulesByPhase);
       renderAgenda();
-      openPlannedSheet(s);
+      openPlannedSheet(s, phase);
     });
   });
 
@@ -480,19 +481,19 @@ function openPlannedSheet(s, focusMove = false) {
     setTimeout(() => (e.target.textContent = "Guardar nota"), 1200);
   });
 
-  document.getElementById("btn-consult").addEventListener("click", (e) => {
+  document.getElementById("btn-copy").addEventListener("click", (e) => {
     const userNote = document.getElementById("sheet-note").value.trim();
     notesMap[s.id] = userNote;
     saveJson(STORAGE_NOTES, notesMap);
     const summary = [
-      "Consulta de entrenamiento (RunPlan · plan.md):",
-      `- Objetivos: San Silvestre 5K (5:30-5:40/km), 10K marzo (<6:00/km), Media octubre (<6:00/km).`,
-      `- Zonas reales: Z2 136-150 bpm (7:50-8:30/km), Z4 165-177 bpm, FC máx 191 / reposo 52.`,
-      `- Sesión planificada: ${s.title} (${s.short}) el ${dayObj ? dayObj.full : currentDay}.`,
+      `Sesión planificada · Meta activa: ${phase.nombre} (${phase.ritmo_objetivo})`,
+      `- Entreno: ${s.title} (${s.short}) · Día: ${dayObj ? dayObj.full : currentDay}`,
+      `- Para qué sirve: ${s.purpose}`,
       `- Estructura: ${s.main}`,
-      `- Mis notas / dudas: ${userNote || "Sin dudas escritas, ¿algún consejo para hoy?"}`
+      `- Zonas plan.md: Z2 136–150 bpm · Z4 165–177 bpm · FC máx 191 / reposo 52`,
+      `- Mis notas: ${userNote || "Sin notas"}`
     ].join("\n");
-    copyCoachSummary(summary, e.target);
+    copySessionData(summary, e.target);
   });
 
   if (focusMove) {
@@ -501,14 +502,14 @@ function openPlannedSheet(s, focusMove = false) {
   }
 }
 
-function openCompletedSheet(a) {
+function openCompletedSheet(a, phase) {
   const zone = getHrZone(a.pulso_medio);
-  const fb = getCompletedFeedback(a);
+  const fb = getCompletedFeedback(a, phase);
   const note = notesMap[a.id] || "";
 
   const html = `
     <div class="purpose-box">
-      <div class="purpose-k">Objetivo fisiológico · ¿Para qué sirvió?</div>
+      <div class="purpose-k">¿Para qué sirvió? · Enfoque ${phase.nombre}</div>
       <p class="purpose-v">${fb.purpose}</p>
     </div>
 
@@ -518,7 +519,7 @@ function openCompletedSheet(a) {
         <div>${fb.good}</div>
       </div>
       <div class="fb-card improve">
-        <div class="fb-title">→ A mejorar</div>
+        <div class="fb-title">→ A mejorar (${phase.etiqueta_corta})</div>
         <div>${fb.improve}</div>
       </div>
     </div>
@@ -534,15 +535,15 @@ function openCompletedSheet(a) {
 
     <div class="notes-block">
       <p class="section-label">Sensaciones y notas (tibial / gemelo)</p>
-      <textarea id="sheet-note" class="note-input" placeholder="Anota cómo te sentiste o cualquier duda para comentar con el entrenador...">${note}</textarea>
+      <textarea id="sheet-note" class="note-input" placeholder="Anota tus sensaciones o dudas sobre esta sesión...">${note}</textarea>
       <div class="action-stack">
-        <button type="button" id="btn-consult" class="btn btn-primary">Consultar con el entrenador</button>
+        <button type="button" id="btn-copy" class="btn btn-primary">Copiar datos de sesión</button>
         <button type="button" id="btn-save-note" class="btn btn-soft">Guardar nota</button>
       </div>
     </div>
   `;
 
-  openSheet(a.tipo_entreno, `${a.dia_semana} ${formatDateEs(a.fecha)} · ${a.nombre}`, html);
+  openSheet(a.tipo_entreno, `${a.dia_semana} ${formatDateEs(a.fecha)} · ${phase.nombre}`, html);
 
   document.getElementById("btn-save-note").addEventListener("click", (e) => {
     notesMap[a.id] = document.getElementById("sheet-note").value.trim();
@@ -551,22 +552,24 @@ function openCompletedSheet(a) {
     setTimeout(() => (e.target.textContent = "Guardar nota"), 1200);
   });
 
-  document.getElementById("btn-consult").addEventListener("click", (e) => {
+  document.getElementById("btn-copy").addEventListener("click", (e) => {
     const userNote = document.getElementById("sheet-note").value.trim();
     notesMap[a.id] = userNote;
     saveJson(STORAGE_NOTES, notesMap);
     const summary = [
-      "Consulta sobre entreno completado (RunPlan · plan.md):",
-      `- Plan: San Silvestre 5K (5:30-5:40/km) · 10K marzo (<6:00/km) · Z2 real 136-150 bpm.`,
-      `- Entreno (${a.dia_semana} ${a.fecha}): ${a.tipo_entreno} · ${a.distancia_km} km en ${a.tiempo} · Ritmo ${a.ritmo_medio} · Pulso ${a.pulso_medio}/${a.pulso_max || "--"} bpm (${zone.label}) · Cadencia ${a.cadencia_ppm || "--"} ppm.`,
-      `- Mis sensaciones / dudas: ${userNote || "¿Cómo ves este entreno respecto a mi plan y qué ajusto en el siguiente?"}`
+      `Entreno completado · Meta activa: ${phase.nombre} (${phase.ritmo_objetivo})`,
+      `- Fecha: ${a.dia_semana} ${a.fecha} · ${a.tipo_entreno}`,
+      `- Datos: ${a.distancia_km} km en ${a.tiempo} · Ritmo ${a.ritmo_medio} · Pulso ${a.pulso_medio}/${a.pulso_max || "--"} bpm (${zone.label}) · Cadencia ${a.cadencia_ppm || "--"} ppm`,
+      `- Lo bien hecho: ${fb.good}`,
+      `- A mejorar: ${fb.improve}`,
+      `- Mis notas: ${userNote || "Sin notas"}`
     ].join("\n");
-    copyCoachSummary(summary, e.target);
+    copySessionData(summary, e.target);
   });
 }
 
 // ============================================================================
-// INICIALIZACIÓN
+// EVENTOS E INICIALIZACIÓN
 // ============================================================================
 document.getElementById("sheet-close").addEventListener("click", closeSheet);
 backdrop.addEventListener("click", (e) => {
@@ -574,10 +577,14 @@ backdrop.addEventListener("click", (e) => {
 });
 
 document.getElementById("btn-reset-week").addEventListener("click", () => {
-  schedule = getDefaultSchedule();
-  doneMap = {};
-  saveJson(STORAGE_SCHEDULE, schedule);
-  saveJson(STORAGE_DONE, doneMap);
+  const phase = getActivePhase();
+  if (!phase) return;
+  const def = {};
+  phase.sesiones.forEach((s) => { def[s.id] = s.defaultDay; });
+  schedulesByPhase[phase.id] = def;
+  doneByPhase[phase.id] = {};
+  saveJson(STORAGE_SCHEDULES, schedulesByPhase);
+  saveJson(STORAGE_DONE, doneByPhase);
   renderAgenda();
 });
 
@@ -587,25 +594,33 @@ document.getElementById("btn-show-all").addEventListener("click", () => {
 });
 
 async function init() {
-  renderAgenda();
-
   try {
-    const res = await fetch("./entrenamientos.json", { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    allActivities = data.actividades || [];
+    const [planRes, actRes] = await Promise.all([
+      fetch("./plan_semanal.json", { cache: "no-store" }),
+      fetch("./entrenamientos.json", { cache: "no-store" })
+    ]);
 
-    if (data.sincronizado_en) {
-      const syncDate = new Date(data.sincronizado_en);
-      document.getElementById("sync-status").textContent =
-        `${data.dispositivo || "Garmin"} · Sync ${syncDate.toLocaleDateString("es-ES", { day: "numeric", month: "short" })}`;
+    if (!planRes.ok) throw new Error("plan_semanal.json");
+    planData = await planRes.json();
+
+    if (!planData.bloques.some((b) => b.id === activePhaseId)) {
+      activePhaseId = planData.meta_por_defecto || planData.bloques[0].id;
     }
 
-    renderWeeklySummary();
-    renderWorkoutList();
+    if (actRes.ok) {
+      const actJson = await actRes.json();
+      allActivities = actJson.actividades || [];
+      if (actJson.sincronizado_en) {
+        const syncDate = new Date(actJson.sincronizado_en);
+        document.getElementById("sync-status").textContent =
+          `${actJson.dispositivo || "Garmin"} · Sync ${syncDate.toLocaleDateString("es-ES", { day: "numeric", month: "short" })}`;
+      }
+    }
+
+    renderAll();
   } catch {
     document.getElementById("workout-list").innerHTML =
-      `<div class="empty-msg">No se pudo cargar entrenamientos.json.</div>`;
+      `<div class="empty-msg">No se pudieron cargar los datos del plan o entrenamientos.</div>`;
   }
 
   if ("serviceWorker" in navigator) {

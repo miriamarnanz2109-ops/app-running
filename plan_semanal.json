@@ -1,0 +1,222 @@
+{
+  "meta_por_defecto": "san_silvestre",
+  "perfil": {
+    "fc_max": 191,
+    "fc_reposo": 52,
+    "dias_carrera_semana": 4,
+    "dias_gimnasio_semana": 2,
+    "prevencion": "Cuidar tibial anterior y gemelo: priorizar arena llana en Z2 y no hacer pierna pesada justo antes de calidad o tirada larga."
+  },
+  "bloques": [
+    {
+      "id": "san_silvestre",
+      "etiqueta_corta": "5K · Dic",
+      "nombre": "San Silvestre 5K",
+      "periodo": "Diciembre 2026",
+      "fecha_objetivo": "2026-12-31",
+      "distancia": "5 km",
+      "ritmo_objetivo": "5:30–5:40 /km",
+      "tiempo_objetivo": "27:30–28:20",
+      "km_semanales": 22,
+      "enfoque": "Afinar velocidad específica 5K, respetar Z2 por pulso y llegar fresca el 31 de diciembre.",
+      "sesiones": [
+        {
+          "id": "ss_s1",
+          "defaultDay": "lun",
+          "color": "#22a06b",
+          "tag": "Base Z2",
+          "title": "Rodaje Suave Z2",
+          "short": "35–40 min · 136–150 bpm",
+          "purpose": "Construir base aeróbica para tu San Silvestre sin fatigar piernas ni cargar tibiales o gemelos.",
+          "pace": "7:50–8:30 /km (libre)",
+          "hr": "136–150 bpm (Z2)",
+          "warmup": "5 min trote ultra suave (< 138 bpm) + movilidad de tobillo.",
+          "main": "25–30 min mirando SOLO el pulso (136–150 bpm). Mejor en arena llana; camina 20 s si sube en cuesta.",
+          "cooldown": "5 min caminando + estiramiento suave de gemelo y tibial anterior."
+        },
+        {
+          "id": "ss_s2",
+          "defaultDay": "mie",
+          "color": "#c2185b",
+          "tag": "Calidad 5K",
+          "title": "Series 5×600 m",
+          "short": "5:20–5:30 /km · rec 2'",
+          "purpose": "Acostumbrar piernas y respiración a correr ligeramente más rápido que tu objetivo de 5:35 /km en el 5K.",
+          "pace": "5:20–5:30 /km",
+          "hr": "172–186 bpm (Z4–Z5)",
+          "warmup": "10–12 min trote suave Z1–Z2 + 3 rectas de 60 m.",
+          "main": "5 × 600 m a 5:20–5:30 /km (3:12–3:18 c/u), recuperando 2 min caminando entre repeticiones.",
+          "cooldown": "8–10 min trote muy suave o caminar para bajar pulsaciones."
+        },
+        {
+          "id": "ss_s3",
+          "defaultDay": "vie",
+          "color": "#22a06b",
+          "tag": "Z2 + Técnica",
+          "title": "Rodaje Z2 + 4 Rectas",
+          "short": "30–35 min · 136–148 bpm",
+          "purpose": "Recuperación activa en Z2 manteniendo chispa y cadencia viva (178+ ppm) de cara a la San Silvestre.",
+          "pace": "7:50–8:30 /km + rectas",
+          "hr": "136–148 bpm (Z2)",
+          "warmup": "5 min muy suaves soltando piernas.",
+          "main": "25–28 min constantes en 136–148 bpm + 4 × 80 m progresivos alegres (~5:10 /km, rec 1 min caminando).",
+          "cooldown": "5 min caminando y descarga ligera de gemelos."
+        },
+        {
+          "id": "ss_s4",
+          "defaultDay": "dom",
+          "color": "#d97706",
+          "tag": "Progresivo",
+          "title": "Progresivo Z2 → Z4",
+          "short": "5,5 km · 8:00 → 6:15 /km",
+          "purpose": "Practicar el control de ritmo y sostener Z4 con fatiga para no pinchar en los km 3 y 4 del 5K.",
+          "pace": "8:00 → 6:15 /km",
+          "hr": "142 → 175 bpm",
+          "warmup": "Km 1–2 suaves en Z2 real (138–148 bpm, ~8:00 /km).",
+          "main": "Km 3 en Z3 (152–162 bpm, ~7:10 /km) + Km 4–5 en Z4 controlada (166–176 bpm, ~6:15–6:35 /km).",
+          "cooldown": "500 m caminando o trote muy suave."
+        }
+      ]
+    },
+    {
+      "id": "10k_marzo",
+      "etiqueta_corta": "10K · Mar",
+      "nombre": "10K Sub-60'",
+      "periodo": "Marzo 2027",
+      "fecha_objetivo": "2027-03-28",
+      "distancia": "10 km",
+      "ritmo_objetivo": "5:45–5:58 /km",
+      "tiempo_objetivo": "< 60:00",
+      "km_semanales": 28,
+      "enfoque": "Consolidar 4 días constantes, mejorar el umbral (Z4) y bajar el pulso en rodajes suaves.",
+      "sesiones": [
+        {
+          "id": "10k_s1",
+          "defaultDay": "lun",
+          "color": "#22a06b",
+          "tag": "Base Z2",
+          "title": "Rodaje Aeróbico Z2",
+          "short": "45 min · 136–150 bpm",
+          "purpose": "Aumentar tu eficiencia cardíaca para que el pulso baje y tu Z2 evolucione de ~8:00 hacia ~7:00 /km.",
+          "pace": "7:10–7:55 /km (por pulso)",
+          "hr": "136–150 bpm (Z2)",
+          "warmup": "5 min muy suaves (< 138 bpm) + movilidad de tobillo.",
+          "main": "35 min continuos en Z2 real (136–150 bpm), preferiblemente en arena llana para cuidar tibiales.",
+          "cooldown": "5 min caminando + estiramientos de gemelo."
+        },
+        {
+          "id": "10k_s2",
+          "defaultDay": "mie",
+          "color": "#c2185b",
+          "tag": "Umbral 10K",
+          "title": "Series 4×1000 m ritmo 10K",
+          "short": "5:45–5:55 /km · rec 2'",
+          "purpose": "Elevar tu umbral de lactato y hacer cómodo el ritmo sub-6:00 /km durante los 10 km.",
+          "pace": "5:45–5:55 /km",
+          "hr": "166–178 bpm (Z4)",
+          "warmup": "12 min suaves en Z2 + 3 rectas progresivas de 60 m.",
+          "main": "4 × 1000 m constantes a 5:45–5:55 /km con 2 min de recuperación caminando o trote muy suave.",
+          "cooldown": "8–10 min trote muy suave."
+        },
+        {
+          "id": "10k_s3",
+          "defaultDay": "vie",
+          "color": "#22a06b",
+          "tag": "Suave + Técnica",
+          "title": "Rodaje Corto + 6 Rectas",
+          "short": "35 min · 136–148 bpm",
+          "purpose": "Sumar volumen semanal con mínimo impacto y fijar una cadencia eficiente (~176–180 ppm).",
+          "pace": "7:15–8:00 /km + rectas",
+          "hr": "136–148 bpm (Z2)",
+          "warmup": "5 min soltando piernas.",
+          "main": "25 min suaves en Z2 + 6 × 80 m rectas alegres (~5:15 /km, rec 1 min caminando).",
+          "cooldown": "5 min caminando."
+        },
+        {
+          "id": "10k_s4",
+          "defaultDay": "dom",
+          "color": "#d97706",
+          "tag": "Tirada Larga",
+          "title": "Tirada Larga 9–11 km",
+          "short": "Z2–Z3 · últimos 2 km vivos",
+          "purpose": "Construir resistencia muscular y aeróbica para llegar entera al kilómetro 10 sin perder ritmo.",
+          "pace": "7:00–7:35 /km → 6:05 /km",
+          "hr": "142–162 bpm (final Z4)",
+          "warmup": "Primeros 2 km muy suaves en Z2 (< 148 bpm).",
+          "main": "5–7 km cómodos en Z2–Z3 baja + últimos 2 km controlados a 6:00–6:15 /km.",
+          "cooldown": "5 min caminando + descarga de gemelos y tibiales."
+        }
+      ]
+    },
+    {
+      "id": "media_maraton",
+      "etiqueta_corta": "Media · Oct",
+      "nombre": "Media Maratón 21K",
+      "periodo": "Octubre 2027",
+      "fecha_objetivo": "2027-10-18",
+      "distancia": "21,1 km",
+      "ritmo_objetivo": "5:50–6:00 /km",
+      "tiempo_objetivo": "< 2:06:30",
+      "km_semanales": 38,
+      "enfoque": "Construir volumen progresivo, resistencia muscular de piernas y ritmo crucero sub-6:00 /km.",
+      "sesiones": [
+        {
+          "id": "hm_s1",
+          "defaultDay": "lun",
+          "color": "#22a06b",
+          "tag": "Base Z2",
+          "title": "Rodaje Aeróbico 8 km",
+          "short": "50–55 min · 136–150 bpm",
+          "purpose": "Sostener la base aeróbica de alto volumen y enseñar al cuerpo a usar grasa como energía en 21K.",
+          "pace": "6:45–7:25 /km (por pulso)",
+          "hr": "136–150 bpm (Z2)",
+          "warmup": "5 min progresivos suaves + movilidad de cadera y tobillo.",
+          "main": "7 km constantes en Z2 real (136–150 bpm), alternando arena llana cuando haya carga en gemelos.",
+          "cooldown": "5 min caminando."
+        },
+        {
+          "id": "hm_s2",
+          "defaultDay": "mie",
+          "color": "#c2185b",
+          "tag": "Tempo 21K",
+          "title": "Bloques 2×3000 m ritmo Media",
+          "short": "5:50–6:00 /km · rec 3'",
+          "purpose": "Automatizar tu ritmo objetivo de Media Maratón (< 6:00 /km) manteniendo el pulso bajo control en Z3–Z4.",
+          "pace": "5:50–6:00 /km",
+          "hr": "160–172 bpm (Z3–Z4)",
+          "warmup": "12 min suaves en Z2 + 3 rectas de 60 m.",
+          "main": "2 × 3000 m constantes a 5:50–6:00 /km, recuperando 3 min a trote muy suave entre bloques.",
+          "cooldown": "10 min trote muy suave."
+        },
+        {
+          "id": "hm_s3",
+          "defaultDay": "vie",
+          "color": "#22a06b",
+          "tag": "Regenerativo",
+          "title": "Rodaje Suave 6 km + Rectas",
+          "short": "40 min · < 148 bpm",
+          "purpose": "Asimilar la carga semanal sin desgastar tendones ni gemelos antes de la tirada larga del fin de semana.",
+          "pace": "7:00–7:40 /km",
+          "hr": "136–148 bpm (Z2)",
+          "warmup": "5 min muy suaves.",
+          "main": "5 km regenerativos en arena llana + 4 × 80 m rectas fluidas (rec 1 min caminando).",
+          "cooldown": "5 min caminando."
+        },
+        {
+          "id": "hm_s4",
+          "defaultDay": "dom",
+          "color": "#d97706",
+          "tag": "Tirada Larga",
+          "title": "Tirada Larga 14–18 km",
+          "short": "Progresiva · prueba geles/agua",
+          "purpose": "Adaptar músculos, articulaciones y cabeza al esfuerzo continuo de 2 horas y ensayar hidratación.",
+          "pace": "6:35–7:10 /km → 5:55 /km",
+          "hr": "142–162 bpm",
+          "warmup": "Primeros 3 km muy suaves en Z2 (< 148 bpm).",
+          "main": "10–12 km estables en Z2–Z3 baja + últimos 3 km a ritmo objetivo de carrera (5:55–6:00 /km).",
+          "cooldown": "5–10 min caminando + hidratación y estiramiento suave."
+        }
+      ]
+    }
+  ]
+}

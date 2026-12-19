@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="RunPlan" />
-  <title>RunPlan · Agenda Running</title>
+  <title>RunPlan · Tu Agenda Running</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
@@ -21,19 +21,34 @@
         <h1 class="brand-title">RunPlan</h1>
         <p class="brand-sub" id="sync-status">Garmin Forerunner 55</p>
       </div>
-      <span class="pill" id="countdown-pill">12 días · 5K</span>
+      <span class="pill" id="goal-pill">Meta activa</span>
     </header>
 
-    <!-- Resumen semanal compacto -->
-    <section class="card" aria-label="Resumen semanal">
+    <!-- Selector de Meta / Bloque Activo -->
+    <section aria-label="Selector de meta activa">
+      <div class="phase-selector" id="phase-selector" role="tablist"></div>
+    </section>
+
+    <!-- Resumen de meta activa + semana actual -->
+    <section class="card" aria-label="Resumen de bloque y semana">
+      <div class="goal-banner">
+        <div>
+          <div class="goal-title" id="goal-title">Cargando meta...</div>
+          <p class="goal-focus" id="goal-focus"></p>
+        </div>
+        <span class="goal-pace-tag" id="goal-pace">--</span>
+      </div>
+
+      <div class="divider"></div>
+
       <div class="week-summary">
         <div>
-          <p class="section-label" style="margin-bottom: 6px">Esta semana</p>
+          <p class="section-label" style="margin-bottom: 5px">Esta semana</p>
           <div class="week-km" id="week-km">0,0<span>km</span></div>
         </div>
         <div class="week-meta">
           <div><strong id="week-runs">0 / 4</strong> salidas</div>
-          <div id="week-extra">Objetivo: 22 km</div>
+          <div id="week-goal-km">Objetivo: 22 km</div>
         </div>
       </div>
       <div class="progress-track">
@@ -44,10 +59,10 @@
     <!-- 1. Agenda / Calendario semanal flexible (4 sesiones) -->
     <section aria-label="Agenda semanal">
       <div class="section-head">
-        <p class="section-label">Tu semana · 4 entrenamientos</p>
+        <p class="section-label" id="agenda-label">Tu semana · 4 entrenamientos</p>
         <button class="btn-text" id="btn-reset-week" type="button">Restablecer</button>
       </div>
-      <p class="agenda-hint">Arrastra una sesión a otro día o pulsa «Mover» para reorganizar tu semana.</p>
+      <p class="agenda-hint">Arrastra una sesión a otro día o pulsa «Mover» para adaptar la semana a tus horarios.</p>
       <div class="week-grid" id="week-grid"></div>
     </section>
 
