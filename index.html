@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <main class="app-shell">
@@ -24,10 +24,11 @@
       <span class="pill" id="goal-pill">Meta activa</span>
     </header>
 
-    <!-- Navegación principal (Agenda / Calendario PDF) -->
-    <nav class="main-tabs no-print" role="tablist" aria-label="Vistas principales">
+    <!-- Navegación principal (3 pestañas limpias) -->
+    <nav class="main-tabs main-tabs-3 no-print" role="tablist" aria-label="Vistas principales">
       <button type="button" class="main-tab-btn" role="tab" aria-selected="true" data-main-tab="agenda">Agenda</button>
       <button type="button" class="main-tab-btn" role="tab" aria-selected="false" data-main-tab="calendario">Calendario PDF</button>
+      <button type="button" class="main-tab-btn" role="tab" aria-selected="false" data-main-tab="zonas">Zonas y 5K</button>
     </nav>
 
     <!-- =============================================================== -->
@@ -66,12 +67,26 @@
         </div>
       </section>
 
-      <!-- Agenda semanal flexible (4 sesiones) -->
+      <!-- Semáforo rápido de piernas (Tibial / Gemelo) -->
+      <section class="card legs-card" aria-label="Estado de piernas hoy">
+        <div class="legs-top">
+          <span class="section-label">¿Cómo notas tibial y gemelo hoy?</span>
+          <div class="legs-pills" id="legs-pills">
+            <button type="button" class="leg-btn" data-leg="ok">Fresc@s</button>
+            <button type="button" class="leg-btn" data-leg="mid">Cargad@s</button>
+            <button type="button" class="leg-btn" data-leg="warn">Molestia</button>
+          </div>
+        </div>
+        <p class="legs-tip" id="legs-tip">Toca una opción para adaptar el consejo de terreno de hoy.</p>
+      </section>
+
+      <!-- Agenda semanal flexible (4 carrera + 2 gimnasio) -->
       <section aria-label="Agenda semanal">
         <div class="section-head">
-          <p class="section-label" id="agenda-label">Tu semana · 4 entrenamientos</p>
+          <p class="section-label" id="agenda-label">Tu semana · 4 carrera + 2 gym</p>
           <button class="btn-text" id="btn-reset-week" type="button">Restablecer</button>
         </div>
+        <div id="gym-warning" class="smart-warn hidden"></div>
         <p class="agenda-hint">Arrastra una sesión a otro día o pulsa «Mover» para adaptar la semana a tus horarios.</p>
         <div class="week-grid" id="week-grid"></div>
       </section>
@@ -119,7 +134,8 @@
 
         <div class="pdf-legend">
           <span><i class="leg-dot done"></i> Completado (Garmin)</span>
-          <span><i class="leg-dot plan"></i> Planificado (Agenda)</span>
+          <span><i class="leg-dot plan"></i> Carrera</span>
+          <span><i class="leg-dot gym"></i> Gimnasio</span>
           <span><i class="leg-dot race"></i> Día de meta</span>
         </div>
 
@@ -133,6 +149,60 @@
           <span id="pdf-footer-right">Meta activa: San Silvestre 5K</span>
         </footer>
       </article>
+    </div>
+
+    <!-- =============================================================== -->
+    <!-- VISTA 3: ZONAS REALES Y SIMULADOR 5K                            -->
+    <!-- =============================================================== -->
+    <div id="view-zonas" class="view-panel hidden no-print">
+      <section class="card" aria-label="Tus zonas reales de FC">
+        <div class="section-head">
+          <p class="section-label">Tus zonas reales (FC máx 191 · Rep 52)</p>
+        </div>
+        <div class="zones-list">
+          <div class="zone-row">
+            <span class="zone-name"><span class="dot" style="background:#64748b"></span>Z1 Recuperación</span>
+            <span class="zone-hr">122–135 bpm</span>
+            <span class="zone-pace">&gt; 8:30 /km</span>
+          </div>
+          <div class="zone-row highlight">
+            <span class="zone-name"><span class="dot" style="background:#22a06b"></span>Z2 Base Aeróbica</span>
+            <span class="zone-hr">136–150 bpm</span>
+            <span class="zone-pace">7:50–8:30 /km</span>
+          </div>
+          <div class="zone-row">
+            <span class="zone-name"><span class="dot" style="background:#d97706"></span>Z3 Tempo</span>
+            <span class="zone-hr">151–164 bpm</span>
+            <span class="zone-pace">6:55–7:40 /km</span>
+          </div>
+          <div class="zone-row">
+            <span class="zone-name"><span class="dot" style="background:#db2777"></span>Z4 Umbral / 10K</span>
+            <span class="zone-hr">165–177 bpm</span>
+            <span class="zone-pace">6:05–6:50 /km</span>
+          </div>
+          <div class="zone-row">
+            <span class="zone-name"><span class="dot" style="background:#c2185b"></span>Z5 VO2max / 5K</span>
+            <span class="zone-hr">178–191 bpm</span>
+            <span class="zone-pace">5:15–5:50 /km</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Simulador interactivo 5K -->
+      <section class="card" aria-label="Simulador de parciales 5K">
+        <div class="sim-head">
+          <div>
+            <p class="section-label" style="margin-bottom:4px">Estrategia San Silvestre 5K</p>
+            <div class="brand-sub">Parciales negativos km a km</div>
+          </div>
+          <div class="sim-total-wrap">
+            <div class="sim-total" id="sim-total">27:55</div>
+            <div class="sim-pace" id="sim-pace-label">5:35 /km</div>
+          </div>
+        </div>
+        <input type="range" id="pace-slider" class="pace-slider" min="320" max="360" step="1" value="335" />
+        <div class="sim-splits" id="sim-splits"></div>
+      </section>
     </div>
   </main>
 
@@ -151,6 +221,6 @@
     </div>
   </div>
 
-  <script src="./app.js"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>

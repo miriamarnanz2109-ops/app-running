@@ -7,6 +7,41 @@ const STORAGE_ACTIVE_PHASE = "runplan_active_phase_v3";
 const STORAGE_SCHEDULES = "runplan_schedules_by_phase_v3";
 const STORAGE_DONE = "runplan_done_by_phase_v3";
 const STORAGE_NOTES = "runplan_notes_v3";
+const STORAGE_LEGS = "runplan_legs_status_v1";
+
+// Tus 2 sesiones fijas de gimnasio según plan.md (movibles en la agenda)
+const GYM_SESSIONS = [
+  {
+    id: "gym_upper",
+    isGym: true,
+    defaultDay: "mar",
+    color: "#8b5cf6",
+    tag: "Gimnasio",
+    title: "Gym · Tren Superior",
+    short: "Pecho, espalda y hombro",
+    purpose: "Tonificar tren superior y mejorar tu postura de braceo sin cargar piernas.",
+    pace: "Controlado",
+    hr: "Moderada",
+    warmup: "5 min movilidad de hombros y escápulas.",
+    main: "Pecho, espalda y hombro (3×10–12) + core suave.",
+    cooldown: "Estiramientos suaves de espalda y pecho."
+  },
+  {
+    id: "gym_legs",
+    isGym: true,
+    defaultDay: "jue",
+    color: "#8b5cf6",
+    tag: "Gimnasio",
+    title: "Gym · Pierna y Glúteo",
+    short: "Hip thrust, búlgaras, prensa, gemelos",
+    purpose: "Fortalecer glúteo, cuádriceps y gemelos para correr más estable y prevenir molestias.",
+    pace: "Sin llegar al fallo",
+    hr: "Moderada",
+    warmup: "5 min movilidad de cadera y activación de glúteo.",
+    main: "Hip thrust, búlgaras, rulo de cuádriceps, prensa y gemelos (deja 2 reps en recámara antes de días clave).",
+    cooldown: "Estiramiento suave de gemelo, sóleo y tibial anterior."
+  }
+];
 
 const DAYS = [
   { key: "lun", short: "Lun", full: "Lunes" },
@@ -56,11 +91,21 @@ function getActivePhase() {
   return planData.bloques.find((b) => b.id === activePhaseId) || planData.bloques[0];
 }
 
+function getPhaseAllSessions(phase) {
+  if (!phase || phase.estado !== "activo") return [];
+  return [...phase.sesiones, ...GYM_SESSIONS];
+}
+
 function getPhaseSchedule(phase) {
   if (!schedulesByPhase[phase.id]) {
     const def = {};
-    phase.sesiones.forEach((s) => { def[s.id] = s.defaultDay; });
+    getPhaseAllSessions(phase).forEach((s) => { def[s.id] = s.defaultDay; });
     schedulesByPhase[phase.id] = def;
+  } else {
+    // Asegurar que las 2 sesiones de gimnasio existan si el usuario ya tenía schedule guardado
+    GYM_SESSIONS.forEach((g) => {
+      if (!schedulesByPhase[phase.id][g.id]) schedulesByPhase[phase.id][g.id] = g.defaultDay;
+    });
   }
   return schedulesByPhase[phase.id];
 }
@@ -292,9 +337,23 @@ function renderAgenda() {
 
   const schedule = getPhaseSchedule(phase);
   const doneMap = getPhaseDone(phase);
+  const allSessions = getPhaseAllSessions(phase);
+
+  // Aviso inteligente: Gym Pierna justo el día antes de Series
+  const warnEl = document.getElementById("gym-warning");
+  const dayOrder = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"];
+  const legsIdx = dayOrder.indexOf(schedule["gym_legs"]);
+  const seriesSession = phase.sesiones.find((s) => s.id.includes("s2"));
+  const seriesIdx = seriesSession ? dayOrder.indexOf(schedule[seriesSession.id]) : -1;
+  if (legsIdx !== -1 && seriesIdx !== -1 && ((legsIdx + 1) % 7 === seriesIdx || legsIdx === seriesIdx)) {
+    warnEl.textContent = "💡 Consejo tibial/gemelo: has puesto Gym Pierna justo antes o el mismo día que las Series. Mejor separarlos 24–48 h.";
+    warnEl.classList.remove("hidden");
+  } else {
+    warnEl.classList.add("hidden");
+  }
 
   grid.innerHTML = DAYS.map((day) => {
-    const sessions = phase.sesiones.filter((s) => schedule[s.id] === day.key);
+    const sessions = allSessions.filter((s) => schedule[s.id] === day.key);
     const content = sessions.length
       ? sessions
           .map((s) => {
@@ -316,7 +375,7 @@ function renderAgenda() {
             `;
           })
           .join("")
-      : `<div class="day-empty">Libre · descanso o gimnasio</div>`;
+      : `<div class="day-empty">Día libre · descanso</div>`;
 
     return `
       <div class="day-row" data-day="${day.key}">
@@ -328,7 +387,7 @@ function renderAgenda() {
 
   grid.querySelectorAll("[data-open-plan]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const s = phase.sesiones.find((x) => x.id === btn.dataset.openPlan);
+      const s = allSessions.find((x) => x.id === btn.dataset.openPlan);
       if (s) openPlannedSheet(s, phase);
     });
   });
@@ -336,7 +395,7 @@ function renderAgenda() {
   grid.querySelectorAll("[data-move]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      const s = phase.sesiones.find((x) => x.id === btn.dataset.move);
+      const s = allSessions.find((x) => x.id === btn.dataset.move);
       if (s) openPlannedSheet(s, phase, true);
     });
   });
@@ -479,7 +538,7 @@ function renderMonthlyCalendar() {
     const doneActs = actsByDate[iso] || [];
     const plannedSessions =
       activeBlock.estado === "activo"
-        ? activeBlock.sesiones.filter((s) => schedule[s.id] === wdKey)
+        ? getPhaseAllSessions(activeBlock).filter((s) => schedule[s.id] === wdKey)
         : [];
 
     let tagsHtml = "";
@@ -497,7 +556,7 @@ function renderMonthlyCalendar() {
     // 3. Entrenos planificados (para hoy o días futuros sin registro Garmin aún, hasta la fecha objetivo si es el bloque activo)
     if (!doneActs.length && !isRaceDay && iso >= todayIso && (!activeBlock.fecha_objetivo || iso <= activeBlock.fecha_objetivo)) {
       plannedSessions.forEach((s) => {
-        tagsHtml += `<div class="m-tag plan">${s.title}</div>`;
+        tagsHtml += `<div class="m-tag ${s.isGym ? "gym" : "plan"}">${s.title}</div>`;
       });
     }
 
@@ -705,12 +764,13 @@ document.getElementById("btn-reset-week").addEventListener("click", () => {
   const phase = getActivePhase();
   if (!phase) return;
   const def = {};
-  phase.sesiones.forEach((s) => { def[s.id] = s.defaultDay; });
+  getPhaseAllSessions(phase).forEach((s) => { def[s.id] = s.defaultDay; });
   schedulesByPhase[phase.id] = def;
   doneByPhase[phase.id] = {};
   saveJson(STORAGE_SCHEDULES, schedulesByPhase);
   saveJson(STORAGE_DONE, doneByPhase);
   renderAgenda();
+  renderMonthlyCalendar();
 });
 
 document.getElementById("btn-show-all").addEventListener("click", () => {
@@ -718,7 +778,7 @@ document.getElementById("btn-show-all").addEventListener("click", () => {
   renderWorkoutList();
 });
 
-// Pestañas principales (Agenda / Calendario PDF)
+// Pestañas principales (Agenda / Calendario PDF / Zonas y 5K)
 document.querySelectorAll("[data-main-tab]").forEach((btn) => {
   btn.addEventListener("click", () => {
     activeMainTab = btn.dataset.mainTab;
@@ -727,9 +787,71 @@ document.querySelectorAll("[data-main-tab]").forEach((btn) => {
     });
     document.getElementById("view-agenda").classList.toggle("hidden", activeMainTab !== "agenda");
     document.getElementById("view-calendario").classList.toggle("hidden", activeMainTab !== "calendario");
+    document.getElementById("view-zonas").classList.toggle("hidden", activeMainTab !== "zonas");
     if (activeMainTab === "calendario") renderMonthlyCalendar();
   });
 });
+
+// Semáforo rápido de piernas (tibial / gemelo)
+const LEGS_TIPS = {
+  ok: "Piernas frescas ✓ Puedes hacer tu sesión normal en asfalto o arena llana.",
+  mid: "Algo cargadas: haz el rodaje en zona de arena llana, respeta Z2 (<150 bpm) y añade 3 min de estiramiento de gemelo.",
+  warn: "Molestia en tibial/gemelo: hoy prioriza descanso, tren superior o caminata suave. Evita impacto en asfalto."
+};
+
+function renderLegsStatus() {
+  const cur = localStorage.getItem(STORAGE_LEGS) || "";
+  document.querySelectorAll(".leg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.leg === cur);
+  });
+  if (cur && LEGS_TIPS[cur]) {
+    document.getElementById("legs-tip").textContent = LEGS_TIPS[cur];
+  }
+}
+
+document.querySelectorAll(".leg-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    localStorage.setItem(STORAGE_LEGS, btn.dataset.leg);
+    renderLegsStatus();
+  });
+});
+
+// Simulador 5K (Zonas y 5K)
+function formatPaceSec(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${s < 10 ? "0" : ""}${s}`;
+}
+
+function renderSimulator() {
+  const slider = document.getElementById("pace-slider");
+  if (!slider) return;
+  const p = Number(slider.value);
+  const tot = p * 5;
+  document.getElementById("sim-pace-label").textContent = `${formatPaceSec(p)} /km`;
+  document.getElementById("sim-total").textContent = `${Math.floor(tot / 60)}:${tot % 60 < 10 ? "0" : ""}${tot % 60}`;
+
+  const splits = [
+    { k: "Km 1", off: 7, n: "Suave" },
+    { k: "Km 2", off: 2, n: "Crucero" },
+    { k: "Km 3", off: 0, n: "Constante" },
+    { k: "Km 4", off: -2, n: "Foco" },
+    { k: "Km 5", off: -7, n: "Remate" }
+  ];
+  document.getElementById("sim-splits").innerHTML = splits
+    .map(
+      (s) => `
+      <div class="sim-split-card">
+        <div class="sim-split-km">${s.k}</div>
+        <div class="sim-split-val">${formatPaceSec(p + s.off)}</div>
+        <div class="sim-split-note">${s.n}</div>
+      </div>`
+    )
+    .join("");
+}
+
+const paceSlider = document.getElementById("pace-slider");
+if (paceSlider) paceSlider.addEventListener("input", renderSimulator);
 
 document.getElementById("btn-prev-month").addEventListener("click", () => {
   calMonth -= 1;
@@ -780,7 +902,17 @@ async function init() {
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!refreshing) {
+        refreshing = true;
+        window.location.reload();
+      }
+    });
   }
+
+  renderLegsStatus();
+  renderSimulator();
 }
 
 init();

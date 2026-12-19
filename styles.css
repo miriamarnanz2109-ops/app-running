@@ -773,6 +773,185 @@ body {
   padding: 5px;
 }
 
+.main-tabs-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* Semáforo piernas (tibial/gemelo) */
+.legs-card {
+  padding: 13px 15px;
+}
+
+.legs-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legs-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.leg-btn {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 7px 6px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.leg-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.legs-tip {
+  margin: 9px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.smart-warn {
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-text);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.smart-warn.hidden {
+  display: none;
+}
+
+.leg-dot.gym { background: #8b5cf6; }
+
+.m-tag.gym {
+  background: #f5f0ff;
+  border: 1px solid #e2d4fb;
+  color: #6d28d9;
+}
+
+/* Vista Zonas y Simulador 5K */
+.zones-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.zone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+}
+
+.zone-row.highlight {
+  background: var(--blush);
+  border-color: #dfa8be;
+}
+
+.zone-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.zone-hr {
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.zone-pace {
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.sim-total-wrap {
+  text-align: right;
+}
+
+.sim-total {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-pace {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pace-slider {
+  width: 100%;
+  accent-color: var(--accent);
+  margin-bottom: 12px;
+}
+
+.sim-splits {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.sim-split-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 4px;
+  text-align: center;
+}
+
+.sim-split-km {
+  font-size: 10.5px;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.sim-split-val {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-split-note {
+  font-size: 9.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
 .main-tab-btn {
   border: none;
   background: transparent;
