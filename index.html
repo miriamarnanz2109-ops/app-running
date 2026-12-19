@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0B0D12" />
+  <meta name="theme-color" content="#FDF8F9" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="RunPlan" />
-  <title>RunPlan · San Silvestre 5K</title>
+  <title>RunPlan · Agenda Running</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
@@ -15,91 +15,64 @@
 </head>
 <body>
   <main class="app-shell">
-    <!-- Top bar -->
+    <!-- Cabecera minimalista -->
     <header class="topbar">
       <div>
         <h1 class="brand-title">RunPlan</h1>
         <p class="brand-sub" id="sync-status">Garmin Forerunner 55</p>
       </div>
-      <div class="countdown-pill" id="countdown-pill">12 días · San Silvestre</div>
+      <span class="pill" id="countdown-pill">12 días · 5K</span>
     </header>
 
-    <!-- 1. Resumen semanal -->
+    <!-- Resumen semanal compacto -->
     <section class="card" aria-label="Resumen semanal">
-      <p class="section-label">Esta semana · Lun 14 – Dom 20 dic</p>
-      <div class="week-top">
-        <div class="week-km" id="week-km">0,0<span>km</span></div>
-        <div class="week-goal" id="week-goal">Objetivo: 22 km · 4 días</div>
+      <div class="week-summary">
+        <div>
+          <p class="section-label" style="margin-bottom: 6px">Esta semana</p>
+          <div class="week-km" id="week-km">0,0<span>km</span></div>
+        </div>
+        <div class="week-meta">
+          <div><strong id="week-runs">0 / 4</strong> salidas</div>
+          <div id="week-extra">Objetivo: 22 km</div>
+        </div>
       </div>
       <div class="progress-track">
         <div class="progress-fill" id="week-bar" style="width: 0%"></div>
       </div>
-      <div class="week-stats">
-        <div class="stat-chip">
-          <div class="stat-chip-label">Salidas</div>
-          <div class="stat-chip-val" id="week-runs">0 / 4</div>
-        </div>
-        <div class="stat-chip">
-          <div class="stat-chip-label">Tiempo</div>
-          <div class="stat-chip-val" id="week-time">0m</div>
-        </div>
-        <div class="stat-chip">
-          <div class="stat-chip-label">Pulso med.</div>
-          <div class="stat-chip-val" id="week-hr">--</div>
-        </div>
-      </div>
     </section>
 
-    <!-- 2. Próximo entrenamiento -->
-    <section class="card next-card" aria-label="Próximo entrenamiento">
-      <div class="next-header">
-        <span class="badge" id="next-badge">Próximo entreno</span>
-        <button class="btn btn-ghost" id="btn-swap-next" type="button">Cambiar ↻</button>
+    <!-- 1. Agenda / Calendario semanal flexible (4 sesiones) -->
+    <section aria-label="Agenda semanal">
+      <div class="section-head">
+        <p class="section-label">Tu semana · 4 entrenamientos</p>
+        <button class="btn-text" id="btn-reset-week" type="button">Restablecer</button>
       </div>
-      <h2 class="next-title" id="next-title">Cargando...</h2>
-      <p class="next-desc" id="next-desc"></p>
-      <div class="next-metrics">
-        <div class="next-metric">
-          <div class="next-metric-k">Volumen</div>
-          <div class="next-metric-v" id="next-dist">--</div>
-        </div>
-        <div class="next-metric">
-          <div class="next-metric-k">Ritmo</div>
-          <div class="next-metric-v highlight" id="next-pace">--</div>
-        </div>
-        <div class="next-metric">
-          <div class="next-metric-k">Pulso</div>
-          <div class="next-metric-v" id="next-hr">--</div>
-        </div>
-      </div>
-      <div class="next-actions">
-        <button class="btn btn-primary" id="btn-next-detail" type="button">Ver detalle</button>
-        <button class="btn btn-secondary" id="btn-next-done" type="button">Hecho ✓</button>
-      </div>
+      <p class="agenda-hint">Arrastra una sesión a otro día o pulsa «Mover» para reorganizar tu semana.</p>
+      <div class="week-grid" id="week-grid"></div>
     </section>
 
-    <!-- 3. Lista de últimos entrenamientos -->
-    <section aria-label="Últimos entrenamientos">
-      <div class="list-header">
-        <p class="section-label" style="margin: 0">Últimos entrenamientos</p>
+    <!-- 2. Entrenamientos completados (Garmin) -->
+    <section aria-label="Entrenamientos completados">
+      <div class="section-head">
+        <p class="section-label">Últimos entrenos (Garmin)</p>
         <span class="brand-sub" id="total-count"></span>
       </div>
       <div class="workout-list" id="workout-list">
-        <div class="empty-msg">Cargando actividades de Garmin...</div>
+        <div class="empty-msg">Cargando entrenamientos...</div>
       </div>
       <div class="show-more-wrap">
-        <button class="btn btn-ghost" id="btn-show-all" type="button" hidden>Ver todos los entrenos</button>
+        <button class="btn-text" id="btn-show-all" type="button" hidden>Ver todos</button>
       </div>
     </section>
   </main>
 
-  <!-- Bottom Sheet Detalle -->
+  <!-- Ficha detalle (Bottom Sheet) -->
   <div class="sheet-backdrop" id="sheet-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-head">
         <div>
-          <h3 class="sheet-title" id="sheet-title">Detalle</h3>
+          <h2 class="sheet-title" id="sheet-title">Detalle</h2>
           <p class="sheet-sub" id="sheet-sub"></p>
         </div>
         <button class="btn-close" id="sheet-close" type="button" aria-label="Cerrar">✕</button>
