@@ -240,7 +240,8 @@ function renderGoalAndWeek() {
 
   document.getElementById("week-km").innerHTML = `${totalKm.toFixed(2).replace(".", ",")}<span>km</span>`;
   document.getElementById("week-runs").textContent = `${weekRuns.length} / 4`;
-  document.getElementById("week-goal-km").textContent = `Objetivo bloque: ${goalKm} km`;
+  document.getElementById("week-goal-km").textContent =
+    phase.estado === "activo" ? `Objetivo bloque: ${goalKm} km` : "Bloque aún no iniciado";
   document.getElementById("week-bar").style.width = `${pct}%`;
 }
 
@@ -248,9 +249,41 @@ function renderAgenda() {
   const phase = getActivePhase();
   if (!phase) return;
 
+  const grid = document.getElementById("week-grid");
+  const resetBtn = document.getElementById("btn-reset-week");
+  const hint = document.querySelector(".agenda-hint");
+
+  // Si es una meta futura (10K o Media), no inventamos entrenos todavía
+  if (phase.estado !== "activo" || !phase.sesiones.length) {
+    resetBtn.hidden = true;
+    if (hint) hint.hidden = true;
+    grid.innerHTML = `
+      <div class="card" style="text-align:center; padding: 22px 18px;">
+        <div class="purpose-k" style="margin-bottom:6px">Próxima meta · Pendiente de calibrar</div>
+        <p style="margin:0 0 14px; font-size:13px; color:var(--muted);">
+          ${phase.mensaje_pendiente || "Se programará con tus datos reales de Garmin cuando empieces esta fase."}
+        </p>
+        <button type="button" id="btn-back-active" class="btn btn-soft" style="max-width:240px; margin:0 auto;">
+          Volver a tu plan activo (5K)
+        </button>
+      </div>
+    `;
+    const backBtn = document.getElementById("btn-back-active");
+    if (backBtn) {
+      backBtn.addEventListener("click", () => {
+        activePhaseId = planData.meta_por_defecto || "san_silvestre";
+        localStorage.setItem(STORAGE_ACTIVE_PHASE, activePhaseId);
+        renderAll();
+      });
+    }
+    return;
+  }
+
+  resetBtn.hidden = false;
+  if (hint) hint.hidden = false;
+
   const schedule = getPhaseSchedule(phase);
   const doneMap = getPhaseDone(phase);
-  const grid = document.getElementById("week-grid");
 
   grid.innerHTML = DAYS.map((day) => {
     const sessions = phase.sesiones.filter((s) => schedule[s.id] === day.key);
