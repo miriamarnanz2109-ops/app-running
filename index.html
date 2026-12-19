@@ -16,7 +16,7 @@
 <body>
   <main class="app-shell">
     <!-- Cabecera minimalista -->
-    <header class="topbar">
+    <header class="topbar no-print">
       <div>
         <h1 class="brand-title">RunPlan</h1>
         <p class="brand-sub" id="sync-status">Garmin Forerunner 55</p>
@@ -24,65 +24,120 @@
       <span class="pill" id="goal-pill">Meta activa</span>
     </header>
 
-    <!-- Selector de Meta / Bloque Activo -->
-    <section aria-label="Selector de meta activa">
-      <div class="phase-selector" id="phase-selector" role="tablist"></div>
-    </section>
+    <!-- Navegación principal (Agenda / Calendario PDF) -->
+    <nav class="main-tabs no-print" role="tablist" aria-label="Vistas principales">
+      <button type="button" class="main-tab-btn" role="tab" aria-selected="true" data-main-tab="agenda">Agenda</button>
+      <button type="button" class="main-tab-btn" role="tab" aria-selected="false" data-main-tab="calendario">Calendario PDF</button>
+    </nav>
 
-    <!-- Resumen de meta activa + semana actual -->
-    <section class="card" aria-label="Resumen de bloque y semana">
-      <div class="goal-banner">
-        <div>
-          <div class="goal-title" id="goal-title">Cargando meta...</div>
-          <p class="goal-focus" id="goal-focus"></p>
+    <!-- =============================================================== -->
+    <!-- VISTA 1: AGENDA                                                 -->
+    <!-- =============================================================== -->
+    <div id="view-agenda" class="view-panel no-print">
+      <!-- Selector de Meta / Bloque Activo -->
+      <section aria-label="Selector de meta activa">
+        <div class="phase-selector" id="phase-selector" role="tablist"></div>
+      </section>
+
+      <!-- Resumen de meta activa + semana actual -->
+      <section class="card" aria-label="Resumen de bloque y semana">
+        <div class="goal-banner">
+          <div>
+            <div class="goal-title" id="goal-title">Cargando meta...</div>
+            <p class="goal-focus" id="goal-focus"></p>
+          </div>
+          <span class="goal-pace-tag" id="goal-pace">--</span>
         </div>
-        <span class="goal-pace-tag" id="goal-pace">--</span>
-      </div>
 
-      <div class="divider"></div>
+        <div class="divider"></div>
 
-      <div class="week-summary">
-        <div>
-          <p class="section-label" style="margin-bottom: 5px">Esta semana</p>
-          <div class="week-km" id="week-km">0,0<span>km</span></div>
+        <div class="week-summary">
+          <div>
+            <p class="section-label" style="margin-bottom: 5px">Esta semana</p>
+            <div class="week-km" id="week-km">0,0<span>km</span></div>
+          </div>
+          <div class="week-meta">
+            <div><strong id="week-runs">0 / 4</strong> salidas</div>
+            <div id="week-goal-km">Objetivo: 22 km</div>
+          </div>
         </div>
-        <div class="week-meta">
-          <div><strong id="week-runs">0 / 4</strong> salidas</div>
-          <div id="week-goal-km">Objetivo: 22 km</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="week-bar" style="width: 0%"></div>
         </div>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="week-bar" style="width: 0%"></div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 1. Agenda / Calendario semanal flexible (4 sesiones) -->
-    <section aria-label="Agenda semanal">
-      <div class="section-head">
-        <p class="section-label" id="agenda-label">Tu semana · 4 entrenamientos</p>
-        <button class="btn-text" id="btn-reset-week" type="button">Restablecer</button>
-      </div>
-      <p class="agenda-hint">Arrastra una sesión a otro día o pulsa «Mover» para adaptar la semana a tus horarios.</p>
-      <div class="week-grid" id="week-grid"></div>
-    </section>
+      <!-- Agenda semanal flexible (4 sesiones) -->
+      <section aria-label="Agenda semanal">
+        <div class="section-head">
+          <p class="section-label" id="agenda-label">Tu semana · 4 entrenamientos</p>
+          <button class="btn-text" id="btn-reset-week" type="button">Restablecer</button>
+        </div>
+        <p class="agenda-hint">Arrastra una sesión a otro día o pulsa «Mover» para adaptar la semana a tus horarios.</p>
+        <div class="week-grid" id="week-grid"></div>
+      </section>
 
-    <!-- 2. Entrenamientos completados (Garmin) -->
-    <section aria-label="Entrenamientos completados">
-      <div class="section-head">
-        <p class="section-label">Últimos entrenos (Garmin)</p>
-        <span class="brand-sub" id="total-count"></span>
+      <!-- Entrenamientos completados (Garmin) -->
+      <section aria-label="Entrenamientos completados">
+        <div class="section-head">
+          <p class="section-label">Últimos entrenos (Garmin)</p>
+          <span class="brand-sub" id="total-count"></span>
+        </div>
+        <div class="workout-list" id="workout-list">
+          <div class="empty-msg">Cargando entrenamientos...</div>
+        </div>
+        <div class="show-more-wrap">
+          <button class="btn-text" id="btn-show-all" type="button" hidden>Ver todos</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- =============================================================== -->
+    <!-- VISTA 2: CALENDARIO MENSUAL PDF (A4 VERTICAL)                   -->
+    <!-- =============================================================== -->
+    <div id="view-calendario" class="view-panel hidden">
+      <div class="cal-toolbar no-print">
+        <div class="cal-nav">
+          <button type="button" class="icon-btn" id="btn-prev-month" aria-label="Mes anterior">‹</button>
+          <span class="cal-month-label" id="cal-month-label">Diciembre 2026</span>
+          <button type="button" class="icon-btn" id="btn-next-month" aria-label="Mes siguiente">›</button>
+        </div>
+        <button type="button" class="btn-pdf" id="btn-download-pdf">Descargar PDF</button>
       </div>
-      <div class="workout-list" id="workout-list">
-        <div class="empty-msg">Cargando entrenamientos...</div>
-      </div>
-      <div class="show-more-wrap">
-        <button class="btn-text" id="btn-show-all" type="button" hidden>Ver todos</button>
-      </div>
-    </section>
+
+      <!-- Hoja imprimible A4 -->
+      <article class="pdf-sheet" id="pdf-calendar-sheet">
+        <header class="pdf-header">
+          <div>
+            <div class="pdf-kicker">RunPlan · Calendario de Entrenamiento</div>
+            <h2 class="pdf-month-title" id="pdf-month-title">Diciembre 2026</h2>
+          </div>
+          <div class="pdf-meta-badge">
+            <div class="pdf-meta-name" id="pdf-meta-name">San Silvestre 5K</div>
+            <div class="pdf-meta-pace" id="pdf-meta-pace">5:30–5:40 /km</div>
+          </div>
+        </header>
+
+        <div class="pdf-legend">
+          <span><i class="leg-dot done"></i> Completado (Garmin)</span>
+          <span><i class="leg-dot plan"></i> Planificado (Agenda)</span>
+          <span><i class="leg-dot race"></i> Día de meta</span>
+        </div>
+
+        <div class="month-weekdays">
+          <div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div>
+        </div>
+        <div class="month-grid" id="month-grid"></div>
+
+        <footer class="pdf-footer">
+          <span id="pdf-footer-left">RunPlan · Diciembre 2026</span>
+          <span id="pdf-footer-right">Meta activa: San Silvestre 5K</span>
+        </footer>
+      </article>
+    </div>
   </main>
 
   <!-- Ficha detalle (Bottom Sheet) -->
-  <div class="sheet-backdrop" id="sheet-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="sheet-backdrop no-print" id="sheet-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-head">

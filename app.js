@@ -21,8 +21,16 @@ const DAYS = [
 let planData = null;
 let allActivities = [];
 let activePhaseId = localStorage.getItem(STORAGE_ACTIVE_PHASE) || "san_silvestre";
+let activeMainTab = "agenda";
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth(); // 0-11
 let showAll = false;
 let draggingSessionId = null;
+
+const MONTHS_ES = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+];
 
 function loadJson(key, fallback) {
   try {
@@ -418,6 +426,90 @@ function renderAll() {
   renderGoalAndWeek();
   renderAgenda();
   renderWorkoutList();
+  renderMonthlyCalendar();
+}
+
+// ============================================================================
+// CALENDARIO MENSUAL PDF (Lunes a Domingo · Respeta localStorage + Garmin)
+// ============================================================================
+function renderMonthlyCalendar() {
+  const phase = getActivePhase();
+  if (!phase) return;
+
+  const monthTitle = `${MONTHS_ES[calMonth]} ${calYear}`;
+  document.getElementById("cal-month-label").textContent = monthTitle;
+  document.getElementById("pdf-month-title").textContent = monthTitle;
+  document.getElementById("pdf-meta-name").textContent = phase.nombre;
+  document.getElementById("pdf-meta-pace").textContent = phase.ritmo_objetivo;
+
+  const today = new Date();
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  document.getElementById("pdf-footer-left").textContent = `RunPlan · ${monthTitle}`;
+  document.getElementById("pdf-footer-right").textContent = `Meta activa: ${phase.nombre} (${phase.ritmo_objetivo})`;
+
+  const firstDay = new Date(calYear, calMonth, 1);
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  // Lunes = 0 ... Domingo = 6
+  const startOffset = (firstDay.getDay() + 6) % 7;
+
+  const activeBlock =
+    planData.bloques.find((b) => b.estado === "activo") || phase;
+  const schedule = getPhaseSchedule(activeBlock);
+  const weekdayKeys = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"];
+
+  // Índice de actividades de Garmin por fecha YYYY-MM-DD
+  const actsByDate = {};
+  allActivities.forEach((a) => {
+    if (!actsByDate[a.fecha]) actsByDate[a.fecha] = [];
+    actsByDate[a.fecha].push(a);
+  });
+
+  let cellsHtml = "";
+  for (let i = 0; i < startOffset; i++) {
+    cellsHtml += `<div class="m-cell outside"></div>`;
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const dt = new Date(calYear, calMonth, d);
+    const wdKey = weekdayKeys[(dt.getDay() + 6) % 7];
+
+    const isToday = iso === todayIso;
+    const isRaceDay = iso === phase.fecha_objetivo;
+    const doneActs = actsByDate[iso] || [];
+    const plannedSessions =
+      activeBlock.estado === "activo"
+        ? activeBlock.sesiones.filter((s) => schedule[s.id] === wdKey)
+        : [];
+
+    let tagsHtml = "";
+
+    // 1. Día de carrera objetivo
+    if (isRaceDay) {
+      tagsHtml += `<div class="m-tag race">🏁 ${phase.nombre}</div>`;
+    }
+
+    // 2. Entrenos completados registrados en Garmin (entrenamientos.json)
+    doneActs.forEach((a) => {
+      tagsHtml += `<div class="m-tag done">✓ ${a.distancia_km.toFixed(1).replace(".", ",")}k · ${a.ritmo_medio.replace(" /km", "")}</div>`;
+    });
+
+    // 3. Entrenos planificados (para hoy o días futuros sin registro Garmin aún, hasta la fecha objetivo si es el bloque activo)
+    if (!doneActs.length && !isRaceDay && iso >= todayIso && (!activeBlock.fecha_objetivo || iso <= activeBlock.fecha_objetivo)) {
+      plannedSessions.forEach((s) => {
+        tagsHtml += `<div class="m-tag plan">${s.title}</div>`;
+      });
+    }
+
+    cellsHtml += `
+      <div class="m-cell ${isToday ? "today" : ""} ${isRaceDay ? "race-day" : ""}">
+        <div class="m-day-num">${d}</div>
+        ${tagsHtml}
+      </div>
+    `;
+  }
+
+  document.getElementById("month-grid").innerHTML = cellsHtml;
 }
 
 // ============================================================================
@@ -624,6 +716,36 @@ document.getElementById("btn-reset-week").addEventListener("click", () => {
 document.getElementById("btn-show-all").addEventListener("click", () => {
   showAll = !showAll;
   renderWorkoutList();
+});
+
+// Pestañas principales (Agenda / Calendario PDF)
+document.querySelectorAll("[data-main-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeMainTab = btn.dataset.mainTab;
+    document.querySelectorAll("[data-main-tab]").forEach((b) => {
+      b.setAttribute("aria-selected", b === btn ? "true" : "false");
+    });
+    document.getElementById("view-agenda").classList.toggle("hidden", activeMainTab !== "agenda");
+    document.getElementById("view-calendario").classList.toggle("hidden", activeMainTab !== "calendario");
+    if (activeMainTab === "calendario") renderMonthlyCalendar();
+  });
+});
+
+document.getElementById("btn-prev-month").addEventListener("click", () => {
+  calMonth -= 1;
+  if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+  renderMonthlyCalendar();
+});
+
+document.getElementById("btn-next-month").addEventListener("click", () => {
+  calMonth += 1;
+  if (calMonth > 11) { calMonth = 0; calYear += 1; }
+  renderMonthlyCalendar();
+});
+
+document.getElementById("btn-download-pdf").addEventListener("click", () => {
+  renderMonthlyCalendar();
+  window.print();
 });
 
 async function init() {
