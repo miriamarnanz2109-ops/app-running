@@ -130,6 +130,30 @@ def main() -> None:
             "es_record": bool(a.get("pr", False)),
         })
 
+    # Descargar parciales km a km de las 5 actividades más recientes
+    for item in actividades[:5]:
+        try:
+            splits_raw = client.get_activity_splits(item["id"])
+            laps = (splits_raw or {}).get("lapDTOs") or []
+            parciales = []
+            for idx, lap in enumerate(laps, 1):
+                lap_dist = float(lap.get("distance") or 0)
+                lap_dur = float(lap.get("duration") or 0)
+                lap_spd = float(lap.get("averageSpeed") or (lap_dist / lap_dur if lap_dur > 0 else 0))
+                parciales.append({
+                    "km": idx,
+                    "distancia_m": int(round(lap_dist)),
+                    "tiempo": format_duration(lap_dur),
+                    "tiempo_s": int(round(lap_dur)),
+                    "ritmo": format_pace(lap_spd),
+                    "pulso_medio": int(round(lap["averageHR"])) if lap.get("averageHR") else None,
+                    "pulso_max": int(round(lap["maxHR"])) if lap.get("maxHR") else None,
+                })
+            if parciales:
+                item["parciales"] = parciales
+        except Exception:
+            pass
+
     output = {
         "sincronizado_en": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
         "dispositivo": "Garmin Forerunner 55",
