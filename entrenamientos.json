@@ -1,8 +1,29 @@
 {
-  "sincronizado_en": "2026-12-31T13:53:40.000Z",
+  "sincronizado_en": "2026-12-31T19:02:02.000Z",
   "dispositivo": "Garmin Forerunner 55",
-  "total_actividades": 30,
+  "total_actividades": 31,
   "actividades": [
+    {
+      "id": "25570435198",
+      "fecha": "2026-12-31",
+      "dia_semana": "Jueves",
+      "hora_inicio_utc": "2026-12-31T17:03:38.000Z",
+      "nombre": "Talavera de la Reina Carrera",
+      "tipo_garmin": "running",
+      "tipo_entreno": "Ritmo fuerte / Test",
+      "distancia_km": 5.17,
+      "tiempo_s": 1764,
+      "tiempo": "29:24",
+      "ritmo_medio": "5:41 /km",
+      "pulso_medio": 185,
+      "pulso_max": 202,
+      "cadencia_ppm": 180,
+      "zancada_cm": 97,
+      "desnivel_m": 19,
+      "calorias": 323,
+      "vo2max": 47,
+      "es_record": true
+    },
     {
       "id": "25565391002",
       "fecha": "2026-12-28",
@@ -190,7 +211,7 @@
       "desnivel_m": 22,
       "calorias": 247,
       "vo2max": 47,
-      "es_record": true
+      "es_record": false
     },
     {
       "id": "25322776357",
